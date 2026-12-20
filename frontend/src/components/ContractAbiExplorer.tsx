@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Cpu, Play, HelpCircle, Code2, FileText, CheckCircle2 } from 'lucide-react';
 import './ContractAbiExplorer.css';
 import { ContractExecutionStateMachine } from '../machines/contractExecutionMachine';
@@ -91,6 +91,8 @@ export const ContractAbiExplorer: React.FC = () => {
   const [selectedFuncIndex, setSelectedFuncIndex] = useState<number>(0);
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [executionResult, setExecutionResult] = useState<any>(null);
+  const [optimisticResult, setOptimisticResult] = useState<any>(null);
+  const previousResult = useRef<any>(null);
   const [executionState, setExecutionState] = useState<ExecutionState>('idle');
 
   const contract = CONTRACT_ABIS[selectedContractIndex];
@@ -104,11 +106,17 @@ export const ContractAbiExplorer: React.FC = () => {
   };
 
   const handleRunExecution = () => {
+    previousResult.current = executionResult;
+    setOptimisticResult({ status: 'pending', returnValue: 'Pending…', gasCost: 0, events: [], ledgerHeight: '—' });
     const machine = new ContractExecutionStateMachine();
     machine.subscribe((state, ctx) => {
       setExecutionState(state);
       if (state === 'success') {
         setExecutionResult(ctx.result);
+        setOptimisticResult(null);
+      } else if (state === 'error') {
+        setOptimisticResult(null);
+        setExecutionResult(previousResult.current);
       }
     });
 
@@ -155,18 +163,22 @@ export const ContractAbiExplorer: React.FC = () => {
     }, 400);
   };
 
+  const displayResult = optimisticResult ?? executionResult;
+
 
   const handleSelectContract = (idx: number) => {
     setSelectedContractIndex(idx);
     setSelectedFuncIndex(0);
     setInputs({});
     setExecutionResult(null);
+    setOptimisticResult(null);
   };
 
   const handleSelectFunc = (idx: number) => {
     setSelectedFuncIndex(idx);
     setInputs({});
     setExecutionResult(null);
+    setOptimisticResult(null);
   };
 
   return (
@@ -270,7 +282,7 @@ export const ContractAbiExplorer: React.FC = () => {
             {(executionState === 'idle' || executionState === 'success' || executionState === 'error') && <Play size={14} />}
           </button>
 
-          {executionResult && (
+          {displayResult && (
             <div className="execution-result-block" data-testid="execution-result">
               <div className="result-header">
                 <CheckCircle2 size={16} className="success-icon" />
@@ -279,22 +291,22 @@ export const ContractAbiExplorer: React.FC = () => {
               <div className="result-stats">
                 <div className="res-stat-card">
                   <span className="stat-lbl">Return Value</span>
-                  <span className="stat-val highlight">{executionResult.returnValue}</span>
+                  <span className="stat-val highlight">{displayResult.returnValue}</span>
                 </div>
                 <div className="res-stat-card">
                   <span className="stat-lbl">Gas Expended</span>
-                  <span className="stat-val">{executionResult.gasCost.toLocaleString()} stroops</span>
+                  <span className="stat-val">{displayResult.gasCost.toLocaleString()} stroops</span>
                 </div>
                 <div className="res-stat-card">
                   <span className="stat-lbl">Ledger Reference</span>
-                  <span className="stat-val">#{executionResult.ledgerHeight}</span>
+                  <span className="stat-val">#{displayResult.ledgerHeight}</span>
                 </div>
               </div>
 
-              {executionResult.events && executionResult.events.length > 0 && (
+              {displayResult.events && displayResult.events.length > 0 && (
                 <div className="events-block">
                   <h5>Emitted Events</h5>
-                  {executionResult.events.map((evt: any, i: number) => (
+                  {displayResult.events.map((evt: any, i: number) => (
                     <div className="event-row" key={i}>
                       <span className="event-name">[{evt.name}]</span>
                       <span className="event-data">{evt.data}</span>
