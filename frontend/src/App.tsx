@@ -9,6 +9,8 @@ import { ContractAbiExplorer } from './components/ContractAbiExplorer';
 import { DeveloperOnboardingTutorial } from './components/DeveloperOnboardingTutorial';
 import { WalletConnector } from './components/WalletConnector';
 import { DependencyGraphVisualizer } from './components/DependencyGraphVisualizer';
+import { GasTrendChart } from './components/GasTrendChart';
+import ErrorBoundary from './components/ErrorBoundary';
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { Terminal, ShieldAlert, Cpu, Globe, Zap, Settings, RefreshCw, BookOpen, Wallet, Activity, Layers, GitBranch } from 'lucide-react';
@@ -214,9 +216,9 @@ function App() {
         {activeTab === 'tutorial' && <DeveloperOnboardingTutorial />}
         {activeTab === 'events' && <EventListenerDashboard />}
         {activeTab === 'simulator' && <TransactionSimulator />}
-        {activeTab === 'metrics' && <GasCostEstimator />}
+        {activeTab === 'metrics' && <><GasCostEstimator /><GasTrendChart /></>}
         {activeTab === 'multichain' && <MultiChainDashboard />}
-        {activeTab === 'abi' && <ContractAbiExplorer />}
+        {activeTab === 'abi' && <ErrorBoundary><ContractAbiExplorer /></ErrorBoundary>}
         {activeTab === 'wallet' && <WalletConnector />}
         {activeTab === 'abiform' && <AbiFormGenerator />}
         {activeTab === 'flowchart' && <ContractFlowchartVisualizer />}
